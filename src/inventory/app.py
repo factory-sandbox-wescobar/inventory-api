@@ -87,6 +87,10 @@ def create_app(api_key: str | None = None, store: InventoryStore | None = None) 
             ) from None
         return [ItemOut.from_item(item) for item in items]
 
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
     return app
 
 
