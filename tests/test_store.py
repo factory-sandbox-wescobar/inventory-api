@@ -51,3 +51,31 @@ def test_missing_items_raise_not_found() -> None:
     ):
         with pytest.raises(NotFound):
             call()
+
+
+def test_list_filters_by_low_stock_alone_and_with_category() -> None:
+    store = InventoryStore()
+    for sku, category, quantity in [
+        ("C-300", "tools", 10),
+        ("B-200", "parts", 1),
+        ("A-100", "tools", 1),
+    ]:
+        store.create(
+            Item(
+                sku=sku,
+                name=sku,
+                category=category,
+                quantity=quantity,
+                reorder_level=5,
+                unit_price_pence=100,
+            )
+        )
+
+    def skus(**kwargs: object) -> list[str]:
+        return [item.sku for item in store.list(**kwargs)]
+
+    assert skus() == ["A-100", "B-200", "C-300"]
+    assert skus(low_stock=True) == ["A-100", "B-200"]
+    assert skus(low_stock=False) == ["C-300"]
+    assert skus(category="tools", low_stock=True) == ["A-100"]
+    assert skus(category="tools", low_stock=False) == ["C-300"]

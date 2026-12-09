@@ -71,6 +71,56 @@ def test_list_is_sorted_by_sku_and_filters_by_category(client: TestClient) -> No
     assert tool_skus == ["B-200", "C-300"]
 
 
+def _add_stock_item(
+    client: TestClient, sku: str, category: str, quantity: int, reorder_level: int
+) -> None:
+    response = client.post(
+        "/items",
+        json={
+            "sku": sku,
+            "name": sku,
+            "category": category,
+            "quantity": quantity,
+            "reorder_level": reorder_level,
+            "unit_price_pence": 1,
+        },
+        headers=AUTH,
+    )
+    assert response.status_code == 201
+
+
+def _skus(response) -> list[str]:
+    return [item["sku"] for item in response.json()]
+
+
+def test_list_filters_by_low_stock(client: TestClient) -> None:
+    _add_stock_item(client, "C-300", "tools", 0, 2)
+    _add_stock_item(client, "A-100", "tools", 1, 5)
+    _add_stock_item(client, "B-200", "tools", 10, 5)
+
+    low = client.get("/items?low_stock=true")
+    not_low = client.get("/items?low_stock=false")
+
+    assert _skus(low) == ["A-100", "C-300"]
+    assert all(item["low_stock"] is True for item in low.json())
+    assert _skus(not_low) == ["B-200"]
+    assert all(item["low_stock"] is False for item in not_low.json())
+    assert _skus(client.get("/items")) == ["A-100", "B-200", "C-300"]
+
+
+def test_list_low_stock_combines_with_category(client: TestClient) -> None:
+    _add_stock_item(client, "A-100", "tools", 1, 5)
+    _add_stock_item(client, "B-200", "parts", 1, 5)
+    _add_stock_item(client, "C-300", "tools", 10, 5)
+
+    assert _skus(client.get("/items?category=tools&low_stock=true")) == ["A-100"]
+    assert _skus(client.get("/items?category=tools&low_stock=false")) == ["C-300"]
+
+
+def test_list_rejects_an_invalid_low_stock_value(client: TestClient) -> None:
+    assert client.get("/items?low_stock=maybe").status_code == 422
+
+
 def test_update_changes_only_the_fields_given(client: TestClient, widget: dict) -> None:
     response = client.patch(
         "/items/WID-001", json={"name": "Blue widget", "unit_price_pence": 300}, headers=AUTH

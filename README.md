@@ -22,7 +22,7 @@ These are how the service is meant to behave. Where the code disagrees, the code
 
 | Method and path | Key | What it does | Responses |
 |---|---|---|---|
-| `GET /items?category=` | no | List items sorted by SKU, optionally in one category | 200 |
+| `GET /items?category=&low_stock=` | no | List items sorted by SKU, optionally in one category. `low_stock=true` lists only items low on stock, `low_stock=false` only the rest; it combines with `category` | 200, 422 invalid `low_stock` |
 | `POST /items` | yes | Create an item | 201, 409 SKU exists, 422 invalid |
 | `GET /items/{sku}` | no | One item | 200, 404 |
 | `PATCH /items/{sku}` | yes | Change some of an item's fields | 200, 404, 422 |
