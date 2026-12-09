@@ -44,11 +44,13 @@ class InventoryStore:
         self._items: dict[str, Item] = {}
         self._lock = threading.Lock()
 
-    def list(self, category: str | None = None) -> list[Item]:
+    def list(self, category: str | None = None, low_stock: bool | None = None) -> list[Item]:
         with self._lock:
             items = list(self._items.values())
         if category is not None:
             items = [item for item in items if item.category == category]
+        if low_stock is not None:
+            items = [item for item in items if item.low_stock == low_stock]
         return sorted(items, key=lambda item: item.sku)
 
     def get(self, sku: str) -> Item:
